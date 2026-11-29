@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crosscheck results</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="results.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/on.svg" alt="" width="30" height="30">
+      <div>
+        <h1>Crosscheck results</h1>
+        <p class="tagline" id="subtitle">Comparing every API across users</p>
+        <p class="tagline session-line" id="session-line" role="status"></p>
+      </div>
+    </div>
+    <div class="row" id="banners"></div>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Filters">
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <input type="search" id="search" placeholder="Search URL…" aria-label="Search URL">
+      <select id="method-filter" aria-label="Method"><option value="">All methods</option></select>
+      <select id="host-filter" aria-label="Host"><option value="">All hosts</option></select>
+      <span class="row nowrap">
+        <select id="col-filter-col" aria-label="Column filter: column"><option value="">Any column…</option></select>
+        <select id="col-filter-verdict" aria-label="Column filter: verdict">
+          <option value="bypassed">is Bypassed</option>
+          <option value="uncertain">is Uncertain</option>
+          <option value="enforced">is Enforced</option>
+          <option value="error">is Error</option>
+          <option value="skipped">is Skipped</option>
+        </select>
+      </span>
+      <label class="check small"><input type="checkbox" id="hide-low"> Hide low-confidence</label>
+      <select id="grouping" aria-label="Grouping">
+        <option value="request">One row per request</option>
+        <option value="endpoint">Group by endpoint</option>
+      </select>
+    </div>
+    <div class="row">
+      <button class="btn small" id="columns-btn" type="button" aria-expanded="false">Columns…</button>
+      <button class="btn small" id="reevaluate" type="button">Re-evaluate</button>
+      <button class="btn small" id="replay-selected" type="button">Replay selected</button>
+      <button class="btn small" id="replay-visible" type="button">Replay all visible</button>
+      <button class="btn small" id="history-btn" type="button" aria-expanded="false" aria-controls="history-panel">History…</button>
+      <button class="btn small" id="export-btn" type="button" aria-expanded="false">Export…</button>
+      <button class="btn small danger" id="clear" type="button">Clear</button>
+      <span id="clear-confirm" hidden class="row nowrap">
+        <span class="small" id="clear-text">Remove all results?</span>
+        <button class="btn small danger" id="clear-yes" type="button">Clear</button>
+        <button class="btn small" id="clear-no" type="button">Cancel</button>
+      </span>
+      <span class="small muted" id="status" role="status"></span>
+    </div>
+    <div class="popover" id="columns-panel" hidden>
+      <p class="small muted">Show or hide columns. Drag column headers to reorder the view.</p>
+      <div id="columns-list" class="stack-sm"></div>
+    </div>
+    <div class="popover history-panel" id="history-panel" hidden role="dialog" aria-label="History">
+      <div class="row space">
+        <h2 class="panel-title">History</h2>
+        <span class="row nowrap">
+          <label class="check small"><input type="checkbox" id="autosave"> Auto-save results</label>
+          <button class="btn small primary" id="history-save" type="button">Save now</button>
+        </span>
+      </div>
+      <p class="small muted" id="history-status" role="status"></p>
+      <p class="small error-text" id="history-error" role="alert" hidden></p>
+      <div id="history-list" class="history-list"></div>
+      <div class="row space history-foot">
+        <span class="small muted" id="history-usage"></span>
+        <span class="row nowrap">
+          <button class="btn small danger" id="history-delete-others" type="button">Delete all other sessions</button>
+          <span id="history-delete-others-confirm" hidden class="row nowrap">
+            <span class="small">Delete every saved session except the current one?</span>
+            <button class="btn small danger" id="history-delete-others-yes" type="button">Delete</button>
+            <button class="btn small" id="history-delete-others-no" type="button">Cancel</button>
+          </span>
+        </span>
+      </div>
+    </div>
+    <div class="popover" id="export-panel" hidden>
+      <div class="stack-sm">
+        <label>Format <select id="export-format"><option value="csv">CSV</option><option value="html">HTML report</option></select></label>
+        <label>Rows <select id="export-scope"><option value="filtered">Current filtered view</option><option value="all">All results</option></select></label>
+        <label class="check small"><input type="checkbox" id="export-secrets"> Include cookies and tokens (HTML)</label>
+        <button class="btn primary small" id="export-go" type="button">Download</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="matrix-wrap" id="matrix-wrap" tabindex="0" aria-label="Results matrix. Arrow keys move, Enter opens details.">
+    <table class="matrix" id="matrix" role="grid">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>
+      <p><b>No results yet.</b></p>
+      <p class="small muted">Turn Crosscheck on, add a target to the scope, paste at least one other user in Settings, then browse the app as User 1.</p>
+      <p id="empty-last" hidden><span class="small muted" id="empty-last-text"></span> <button class="btn small" id="load-last" type="button">Load it</button></p>
+    </div>
+  </div>
+
+  <section class="detail" id="detail" hidden aria-label="Request details">
+    <div class="detail-head">
+      <div class="detail-title"><b id="detail-method"></b> <span id="detail-url"></span></div>
+      <div class="row">
+        <label class="check small"><input type="checkbox" id="sync-scroll"> Sync scrolling</label>
+        <label class="check small"><input type="checkbox" id="reveal"> Reveal secrets</label>
+        <button class="btn small" id="replay-row" type="button">Replay this row again</button>
+        <button class="btn small" id="close-detail" type="button" aria-label="Close details">Close ✕</button>
+      </div>
+    </div>
+    <div class="row diffbar">
+      <span class="small"><b>Diff</b></span>
+      <select id="diff-a" aria-label="Diff left"></select>
+      <span class="small">vs</span>
+      <select id="diff-b" aria-label="Diff right"></select>
+      <label class="check small"><input type="checkbox" id="diff-only" checked> Differences only</label>
+      <button class="btn small" id="diff-toggle" type="button" aria-pressed="false">Show diff</button>
+    </div>
+    <div id="diff-view" class="diff" hidden></div>
+    <div class="panes" id="panes"></div>
+    <label class="note-field">Note for this request
+      <textarea id="note" rows="2" placeholder="Your notes appear in CSV and HTML exports."></textarea>
+    </label>
+  </section>
+
+  <dialog id="rule-dialog">
+    <form method="dialog" id="rule-form">
+      <h2>Add detector from this response</h2>
+      <p class="small muted" id="rule-context"></p>
+      <label>Rule name <input type="text" id="rule-name" maxlength="80"></label>
+      <label>Then the replay is
+        <select id="rule-outcome"><option value="enforced">✓ Enforced</option><option value="bypassed">✕ Bypassed</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="rule-use-status"> Status is <b id="rule-status"></b></label>
+      <label>Body contains <span>Select text in a response body before opening this to prefill it.</span>
+        <input type="text" id="rule-body" spellcheck="false">
+      </label>
+      <label class="check"><input type="checkbox" id="rule-all-cols"> Apply to all columns (otherwise only <b id="rule-col"></b>)</label>
+      <p class="error-text" id="rule-error"></p>
+      <div class="row">
+        <button class="btn primary" id="rule-save" value="save" type="submit">Save rule and re-evaluate</button>
+        <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="lib/core.js"></script>
+  <script src="lib/detect.js"></script>
+  <script src="lib/diff.js"></script>
+  <script src="lib/curl.js"></script>
+  <script src="lib/history.js"></script>
+  <script src="results.js"></script>
+</body>
+</html>

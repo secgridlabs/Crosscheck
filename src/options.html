@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crosscheck settings</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    html { scroll-padding-bottom: 96px; }
+    body { padding: 24px 16px 110px; }
+    main { max-width: 900px; margin: 0 auto; }
+    header.brand { margin-bottom: 20px; }
+    header.brand h1 { font-size: 20px; }
+    section { margin-bottom: 30px; }
+    h2 { font-size: 16px; margin: 0 0 4px; }
+    h2 + p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+    h3 { font-size: 13px; margin: 14px 0 6px; }
+    .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: var(--bg); }
+    .card.dragging { opacity: 0.5; }
+    .card.drop-target { box-shadow: 0 0 0 2px var(--brand); }
+    .card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .card-head .title { font-weight: 600; font-size: 14px; flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; }
+    .handle { cursor: grab; color: var(--muted); font-size: 16px; user-select: none; padding: 0 4px; }
+    .swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .grid .wide { grid-column: 1 / -1; }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .stack { display: grid; gap: 10px; }
+    .list-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .mr-row { display: grid; grid-template-columns: 110px 140px 1fr 1fr auto auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .hc-row { display: grid; grid-template-columns: 110px 1fr 110px 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .cond-row { display: grid; grid-template-columns: 190px 1fr 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+    @media (max-width: 720px) {
+      .mr-row, .hc-row, .cond-row, .list-row { grid-template-columns: 1fr 1fr; }
+    }
+    .error-text { color: var(--err); font-size: 11px; }
+    .ok-text { color: var(--ok); font-size: 11px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .checks label { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
+    .confirm { margin-top: 6px; }
+    .user1 { background: var(--soft); }
+    textarea.lines { min-height: 90px; }
+    footer.savebar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: var(--soft); border-top: 1px solid var(--border);
+    }
+    footer.savebar .inner { max-width: 900px; margin: 0 auto; display: flex; gap: 10px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+    #save-status { margin-right: auto; font-size: 12px; color: var(--muted); }
+    #save-status.dirty { color: var(--warn); }
+    #save-status.error { color: var(--err); }
+    .pw { display: flex; gap: 6px; }
+    .pw input { flex: 1; }
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <img src="icons/on.svg" alt="" width="40" height="40">
+    <div><h1>Crosscheck settings</h1><p class="tagline">For authorized security testing only.</p></div>
+  </header>
+
+  <section id="sec-users">
+    <h2>Users to test as</h2>
+    <p>Each pasted user becomes a column in the results, in this order. Drag the handle (or use the arrows) to reorder.</p>
+    <div class="card user1">
+      <div class="card-head"><div class="title"><span class="swatch" style="background:var(--muted)"></span>User 1 (browser)</div></div>
+      <p class="small muted" style="margin:0">User 1 is whoever is logged in in this browser. Their real requests are the baseline every other column is compared against. Nothing to configure.</p>
+    </div>
+    <div id="identities"></div>
+    <div class="row">
+      <button class="btn" id="add-identity" type="button">+ Add user</button>
+      <span class="small muted" id="identity-count"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>No session</h2>
+    <p>Also replay every request with all session headers removed, to find endpoints that don't check login at all.</p>
+    <label class="check"><input type="checkbox" data-bind="unauthEnabled" data-kind="checkbox"> Replay as an anonymous visitor (No session column)</label>
+  </section>
+
+  <section>
+    <h2>Scope &amp; filters</h2>
+    <p>Which of User 1's requests are tested. Nothing is tested until the include list has at least one entry.</p>
+    <div class="stack">
+      <div class="two">
+        <label>Include (in scope) <span>One host pattern per line.</span>
+          <textarea class="lines" data-bind="scope.include" data-kind="lines" spellcheck="false" placeholder="app.example.com&#10;*.api.example.com&#10;10.0.0.0/8"></textarea>
+          <span class="error-text" data-error="scope.include"></span>
+        </label>
+        <label>Exclude <span>Never tested, even if included.</span>
+          <textarea class="lines" data-bind="scope.exclude" data-kind="lines" spellcheck="false" placeholder="sso.example.com"></textarea>
+          <span class="error-text" data-error="scope.exclude"></span>
+        </label>
+      </div>
+      <p class="small muted" style="margin:0">Patterns: <kbd>example.com</kbd> exact · <kbd>*.example.com</kbd> domain and subdomains · <kbd>api-*.example.com</kbd> wildcard · <kbd>example.com:8443</kbd> one port · <kbd>10.0.0.0/8</kbd> IP range · <kbd>#</kbd> comment.</p>
+
+      <h3>Methods</h3>
+      <div class="checks" id="methods"></div>
+      <label class="check"><input type="checkbox" id="allow-unsafe"> Replay state-changing requests (POST/PUT/PATCH/DELETE)</label>
+      <div class="note confirm" id="unsafe-confirm" hidden>
+        <p style="margin:0 0 6px"><b>This may create, change, or delete real data as each pasted user.</b> Every matching request will be sent again once per user. Prefer the allow-list below for specific safe endpoints.</p>
+        <div class="row"><button class="btn danger" id="unsafe-yes" type="button">Yes, replay them</button><button class="btn" id="unsafe-no" type="button">Cancel</button></div>
+      </div>
+      <label>Unsafe-method allow-list <span>Replay only these state-changing endpoints, e.g. <kbd>POST /api/search</kbd>, <kbd>PUT /api/drafts/*</kbd>.</span>
+        <textarea class="lines" data-bind="filters.unsafeAllowList" data-kind="lines" spellcheck="false" placeholder="POST /api/search"></textarea>
+        <span class="error-text" data-error="filters.unsafeAllowList"></span>
+      </label>
+      <div class="note" id="allowlist-warning" hidden>Requests on the allow-list are replayed once per user. Make sure they don't change data.</div>
+
+      <h3>Request types</h3>
+      <div class="checks" id="types"></div>
+      <label class="check"><input type="checkbox" data-bind="filters.onlyXhr" data-kind="checkbox"> Only XHR/fetch requests</label>
+
+      <div class="two">
+        <label>Skip files ending in
+          <textarea class="lines" data-bind="filters.staticExtensions" data-kind="lines" spellcheck="false"></textarea>
+        </label>
+        <label>Ignore these query parameters when spotting duplicates
+          <textarea class="lines" data-bind="filters.volatileParams" data-kind="lines" spellcheck="false"></textarea>
+        </label>
+      </div>
+      <div class="two">
+        <label>Only URLs matching (regex, optional)
+          <textarea class="lines" data-bind="filters.urlInclude" data-kind="lines" spellcheck="false" placeholder="/api/"></textarea>
+          <span class="error-text" data-error="filters.urlInclude"></span>
+        </label>
+        <label>Never URLs matching (regex)
+          <textarea class="lines" data-bind="filters.urlExclude" data-kind="lines" spellcheck="false" placeholder="/logout"></textarea>
+          <span class="error-text" data-error="filters.urlExclude"></span>
+        </label>
+      </div>
+
+      <h3>Header conditions</h3>
+      <p class="small muted" style="margin:0">All must pass. Example: only requests with <kbd>X-Requested-With</kbd>, or only JSON responses.</p>
+      <div id="header-conditions"></div>
+      <div><button class="btn small" id="add-header-condition" type="button">+ Add condition</button></div>
+
+      <h3>Windows and containers</h3>
+      <label>Capture from
+        <select data-bind="scope.windows" data-kind="text">
+          <option value="all">All windows</option>
+          <option value="normal">Normal windows only</option>
+          <option value="private">Private windows only</option>
+        </select>
+      </label>
+      <div class="checks" id="containers"></div>
+      <p class="small muted" id="containers-off" hidden style="margin:0">Containers are turned off in Firefox.</p>
+
+      <label>Session header names <span>Removed from User 1's request before a pasted user's values are added; all removed for No session.</span>
+        <textarea class="lines" data-bind="sessionHeaderNames" data-kind="lines" spellcheck="false"></textarea>
+      </label>
+      <label class="check"><input type="checkbox" data-bind="filters.requireSession" data-kind="checkbox"> Only test requests that carried a session</label>
+      <label class="check"><input type="checkbox" data-bind="filters.skipFailedOriginals" data-kind="checkbox"> Skip requests that failed for User 1 (status 400+)</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Detection</h2>
+    <p>How each replay is judged against User 1's response. Your rules run first; the first matching rule wins.</p>
+    <div class="grid">
+      <label>"Bypassed" if similarity ≥ <input type="number" step="0.01" min="0" max="1" data-bind="detection.bypassSimilarity" data-kind="number"></label>
+      <label>…and length ratio ≥ <input type="number" step="0.01" min="0" max="1" data-bind="detection.bypassLengthRatio" data-kind="number"></label>
+      <label>"Uncertain" if similarity ≥ <input type="number" step="0.01" min="0" max="1" data-bind="detection.uncertainSimilarity" data-kind="number"></label>
+      <label class="wide">Login redirect (regex) <input type="text" data-bind="detection.loginRedirectRegex" data-kind="text" spellcheck="false"><span class="error-text" data-error="detection.loginRedirectRegex"></span></label>
+      <label class="wide">"Access denied" message (regex) <input type="text" data-bind="detection.deniedRegex" data-kind="text" spellcheck="false"><span class="error-text" data-error="detection.deniedRegex"></span></label>
+    </div>
+    <label class="check" style="margin-top:8px"><input type="checkbox" data-bind="detection.normalizeVolatile" data-kind="checkbox"> Ignore timestamps, IDs and tokens that change on every load</label>
+    <label style="margin-top:8px">Also ignore text matching (regex, one per line)
+      <textarea class="lines" data-bind="detection.ignoreRegexes" data-kind="lines" spellcheck="false" placeholder="Last login: .*"></textarea>
+      <span class="error-text" data-error="detection.ignoreRegexes"></span>
+    </label>
+    <h3>Detector rules</h3>
+    <div id="rules"></div>
+    <div><button class="btn small" id="add-rule" type="button">+ Add rule</button></div>
+  </section>
+
+  <section>
+    <h2>Performance &amp; limits</h2>
+    <p>Keep the replay rate gentle on the target.</p>
+    <div class="grid">
+      <label>Replays at once (1–6) <input type="number" min="1" max="6" data-bind="limits.concurrency" data-kind="number"></label>
+      <label>Gap between replays, ms (0–5000) <input type="number" min="0" max="5000" data-bind="limits.intervalMs" data-kind="number"></label>
+      <label>Timeout, ms (3000–60000) <input type="number" min="3000" max="60000" data-bind="limits.timeoutMs" data-kind="number"></label>
+      <label>Max response kept, bytes <input type="number" min="1024" data-bind="limits.maxBodyBytes" data-kind="number"></label>
+      <label>Max request body replayed, bytes <input type="number" min="1024" data-bind="limits.maxReplayBodyBytes" data-kind="number"></label>
+      <label>Max rows kept (100–5000) <input type="number" min="100" max="5000" data-bind="limits.maxResults" data-kind="number"></label>
+    </div>
+    <div class="stack" style="margin-top:10px">
+      <label class="check"><input type="checkbox" data-bind="limits.dedupe" data-kind="checkbox"> Test each distinct request only once per session</label>
+      <label class="check"><input type="checkbox" data-bind="limits.keepReplayTag" data-kind="checkbox"> Keep the <kbd>X-Crosscheck-Replay</kbd> header on replays (to filter them in proxy history)</label>
+    </div>
+    <span class="error-text" data-error="limits"></span>
+  </section>
+
+  <section id="sec-history">
+    <h2>History</h2>
+    <p>Saved sessions of results, kept in this Firefox profile on this computer. Open, load, rename or delete them from <b>History…</b> on the results page.</p>
+    <div class="stack">
+      <label class="check"><input type="checkbox" id="history-autosave" data-bind="history.autoSave" data-kind="checkbox"> Auto-save results as they arrive (recommended)</label>
+      <label class="check"><input type="checkbox" data-bind="history.keepSecrets" data-kind="checkbox"> Keep cookies and tokens in saved results</label>
+      <p class="small muted" style="margin:0">When off, the values of session headers (Cookie, Authorization, your session header names and every header a pasted user sets) are saved as <kbd>[not saved in history]</kbd>. Response bodies are saved as they are. Replaying a loaded session still works, because replays use the sessions in Settings. Changing this affects results saved from now on.</p>
+      <label class="check"><input type="checkbox" data-bind="history.savePrivate" data-kind="checkbox"> Also save results captured in private windows</label>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <label>Keep at most this many sessions (1–500) <input type="number" min="1" max="500" data-bind="history.maxSessions" data-kind="number"></label>
+      <label>Delete sessions older than, in days (0 = never) <input type="number" min="0" max="3650" data-bind="history.retentionDays" data-kind="number"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="open-history" type="button">Open History</button>
+      <span class="small muted">The oldest sessions are deleted first. The session you're working in is never deleted automatically.</span>
+    </div>
+    <span class="error-text" data-error="history"></span>
+  </section>
+
+  <section>
+    <h2>Backup</h2>
+    <p>Settings only. Saved results live in History on the results page.</p>
+    <div class="stack">
+      <div class="row">
+        <button class="btn" id="export" type="button">Export settings</button>
+        <label class="check small"><input type="checkbox" id="export-secrets"> Include cookies and tokens</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="import" type="button">Import settings…</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <span class="small" id="import-status" role="status"></span>
+      </div>
+      <div class="row">
+        <button class="btn danger" id="reset" type="button">Reset everything to defaults</button>
+        <span id="reset-confirm" hidden>
+          <span class="small">This removes all users, scope and rules.</span>
+          <button class="btn danger" id="reset-yes" type="button">Reset</button>
+          <button class="btn" id="reset-no" type="button">Cancel</button>
+        </span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="savebar">
+  <div class="inner">
+    <span id="save-status" role="status">All changes saved</span>
+    <button class="btn" id="discard" type="button" disabled>Discard</button>
+    <button class="btn primary" id="save" type="button" disabled>Save changes</button>
+  </div>
+</footer>
+
+<script src="lib/core.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

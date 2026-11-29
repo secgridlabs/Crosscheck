@@ -1,0 +1,24 @@
+{
+  "name": "crosscheck-authorization-tester",
+  "version": "1.1.1",
+  "private": true,
+  "description": "Crosscheck: Firefox extension that replays browsing as other users and with no session to find broken access control. For authorized security testing only.",
+  "author": "SecGrid Labs",
+  "license": "MIT",
+  "homepage": "https://github.com/SecGridLabs/Crosscheck",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SecGridLabs/Crosscheck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SecGridLabs/Crosscheck/issues"
+  },
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "coverage": "node tests/coverage.js",
+    "mutation": "node tests/sabotage.js",
+    "lint": "npx --yes web-ext@8.3.0 lint --source-dir src",
+    "build": "npx --yes web-ext@8.3.0 build --source-dir src --artifacts-dir dist --overwrite-dest",
+    "e2e": "python3 tests/e2e/run_e2e.py --geckodriver \"$GECKODRIVER\""
+  }
+}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 320px; padding: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    #state-text { font-size: 11px; color: var(--muted); }
+    #toggle {
+      width: 100%; padding: 10px; border: 0; border-radius: 8px;
+      font-size: 14px; font-weight: 600; cursor: pointer; color: #fff; background: #868e96;
+    }
+    #toggle.on { background: linear-gradient(135deg, var(--brand-2), var(--brand)); }
+    #toggle:disabled { opacity: 0.6; cursor: default; }
+    .row { display: flex; gap: 6px; margin-top: 8px; }
+    .row .btn { flex: 1; }
+    #why { margin-top: 6px; font-size: 11px; color: var(--muted); }
+    h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+    #identities { display: grid; gap: 4px; }
+    #identities label { flex-direction: row; align-items: center; gap: 7px; font-size: 13px; color: var(--fg); }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+    #multiplier { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .counter { background: var(--soft); border-radius: 6px; padding: 6px; text-align: center; }
+    .counter b { display: block; font-size: 16px; }
+    .counter span { font-size: 10px; color: var(--muted); }
+    .counter.bypassed b { color: var(--bypassed); }
+    .counter.enforced b { color: var(--enforced); }
+    .counter.uncertain b { color: var(--uncertain); }
+    .note { margin-top: 8px; }
+    #consent { margin-top: 10px; }
+    #consent label { font-size: 12px; color: var(--fg); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="icons/on.svg" alt="" width="28" height="28">
+      <div><h1>Crosscheck</h1><p class="tagline">Authorization tester</p></div>
+    </div>
+    <span id="state-text">Off</span>
+  </header>
+
+  <div id="consent" class="note" hidden>
+    <p style="margin:0 0 6px"><b>Only test applications you are authorized to test.</b> Crosscheck re-sends requests to the target using other sessions.</p>
+    <label class="check"><input type="checkbox" id="consent-box"> I am authorized to test the sites I put in scope</label>
+  </div>
+
+  <button id="toggle" type="button">Turn on</button>
+  <div id="why" role="status"></div>
+  <div class="row">
+    <button class="btn" id="pause" type="button">Pause</button>
+  </div>
+
+  <h2>Replaying as</h2>
+  <div id="identities"></div>
+  <div id="multiplier"></div>
+
+  <h2>Results</h2>
+  <div class="counters">
+    <div class="counter"><b id="c-apis">0</b><span>APIs tested</span></div>
+    <div class="counter bypassed"><b id="c-bypassed">0</b><span>✕ Bypassed</span></div>
+    <div class="counter uncertain"><b id="c-uncertain">0</b><span>? Uncertain</span></div>
+    <div class="counter enforced"><b id="c-enforced">0</b><span>✓ Enforced</span></div>
+    <div class="counter"><b id="c-skipped">0</b><span>Skipped</span></div>
+    <div class="counter"><b id="c-queue">0</b><span>In queue</span></div>
+  </div>
+
+  <div id="warnings"></div>
+
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" id="open-results" type="button">Open results</button>
+    <button class="btn" id="settings" type="button">Settings</button>
+  </div>
+
+  <script src="lib/core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
