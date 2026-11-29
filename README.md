@@ -392,7 +392,7 @@ Crosscheck collects and sends nothing anywhere. The only network requests it mak
 
 ## Development
 
-Requirements: Firefox, Node.js 18+, and Python 3.9+ for the end-to-end tests.
+Requirements: Firefox, Node.js 20+, and Python 3.9+ for the end-to-end tests.
 
 ```sh
 npm test            # unit tests (node:test, no dependencies)

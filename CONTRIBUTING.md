@@ -11,7 +11,7 @@ Crosscheck has **no runtime dependencies and no build step**. The `src/` folder 
 Requirements:
 
 - Firefox (115 or newer)
-- Node.js 18+ — unit tests, coverage, mutation checks, lint and packaging
+- Node.js 20+ — unit tests, coverage, mutation checks, lint and packaging
 - Python 3.9+ — end-to-end tests only
 
 ```sh
