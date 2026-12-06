@@ -4,7 +4,9 @@
 
 Version 1.1.1 · Firefox 115+ · Manifest V2 · no data collection · no runtime dependencies
 
-Source, issues and releases: **[github.com/SecGridLabs/Crosscheck](https://github.com/SecGridLabs/Crosscheck)**
+**[→ Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/crosscheck-authorization-test/)**
+
+Source, issues and releases: [github.com/SecGridLabs/Crosscheck](https://github.com/SecGridLabs/Crosscheck)
 
 ![Crosscheck popup: replaying as three users plus No session, with live counts of APIs tested, bypassed and enforced](docs/screenshots/popup.png)
 
@@ -69,13 +71,11 @@ GET  /api/report           200 · 2.0 KB      ? 200 · 81% same   ? 200 · 81% s
 
 ## Install
 
-**For testing (until Firefox restarts):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and pick `src/manifest.json` (or the zip that `npm run build` writes to `dist/`). Firefox removes a temporary add-on when it closes, together with its settings and saved History, so install it permanently if you want History to survive a restart.
-
-**Permanently:** regular Firefox only installs signed add-ons. Either:
-- Submit `dist/crosscheck_authorization_tester-1.1.1.zip` to [addons.mozilla.org](https://addons.mozilla.org/developers/) as an **unlisted** add-on. Mozilla signs it and you get an installable `.xpi` (see [Releasing](#releasing)).
-- Or use Firefox Developer Edition / Nightly with `xpinstall.signatures.required` set to `false`.
+**[Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/crosscheck-authorization-test/)** — reviewed and signed by Mozilla, and it updates itself.
 
 **Recommended:** in `about:addons` → Crosscheck, set **Run in Private Windows** to **Allow** if you want private-window traffic tested.
+
+**From source (development):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and pick `src/manifest.json` (or the zip that `npm run build` writes to `dist/`). Firefox removes a temporary add-on when it closes, together with its settings and saved History, so install from Firefox Add-ons if you want History to survive a restart.
 
 ## Quick start
 
@@ -441,8 +441,9 @@ The test app listens on `0.0.0.0:18200` (in scope) and `:18201` (out of scope) a
 
 1. Bump `version` in `src/manifest.json` and `package.json`; add a `CHANGELOG.md` entry.
 2. Run `npm test && npm run mutation && npm run lint && npm run build`, then run the end-to-end suite on `src/` and on the built zip.
-3. Sign as **unlisted** on addons.mozilla.org (upload the zip), or run `npx --yes web-ext@8.3.0 sign --channel unlisted --source-dir src` with your AMO API credentials.
+3. Upload the zip as a new version of the [listed add-on](https://addons.mozilla.org/en-US/firefox/addon/crosscheck-authorization-test/): addons.mozilla.org → Developer Hub → Crosscheck → **Upload New Version**. Mozilla reviews and signs it, and existing users update automatically.
 4. Keep the add-on ID `crosscheck@authz-tester` unchanged across releases.
+5. Tag the release on GitHub and attach the signed `.xpi`.
 
 ## License
 
